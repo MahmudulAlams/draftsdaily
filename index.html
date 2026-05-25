@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0e0e10" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Drafts Daily</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1375,18 +1379,300 @@ button, input, textarea, select {
 .print-container { display: none; }
 
 /* =================================================================
-   RESPONSIVE
+   MOBILE TOP BAR + BACKDROP — hidden on desktop, shown on mobile
    ================================================================= */
+.mobile-topbar {
+  display: none;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px var(--sp-3);
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  height: 52px;
+  flex-shrink: 0;
+  z-index: 90;
+  position: relative;
+}
+.mobile-topbar-title {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--sp-2);
+}
+.mobile-icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+.mobile-icon-btn:active { background: var(--bg-hover); }
+
+.mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 95;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.mobile-backdrop.show { opacity: 1; pointer-events: auto; }
+
+/* =================================================================
+   RESPONSIVE — make every desktop feature usable on phones / tablets
+   -----------------------------------------------------------------
+   Key choices:
+   • Sidebar becomes a slide-in drawer accessible via a top bar.
+   • Split-pane stacks vertically (so users can still side-by-side).
+   • Editor toolbar / pane-meta scroll horizontally so no button is lost.
+   • History panel + settings modal switch to vertical stacking with
+     horizontally scrolling tabs.
+   • Hover-only affordances (item action buttons) become always-visible.
+   • Inputs use 16px font-size to avoid iOS auto-zoom on focus.
+   ================================================================= */
+
+/* Tablet: keep the two-column layout but compress the sidebar */
+@media (max-width: 1024px) and (min-width: 901px) {
+  .app { grid-template-columns: 1fr 280px; }
+  .pane-header, .pane-toolbar { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .pane-body { padding: var(--sp-4); }
+  .tags-row { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+}
+
+/* Phone breakpoint */
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
-  .workspace.split .pane.right { display: none; }
+
+  /* ----- App shell becomes a vertical stack ----- */
+  html, body { overflow: hidden; }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .mobile-topbar { display: flex; }
+
+  /* ----- Workspace fills remaining height ----- */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  /* ----- Pane: clean borders, tighter padding ----- */
+  .pane { width: 100%; }
+  .pane + .pane { border-left: none; border-top: 1px solid var(--border); }
+  .pane-header {
+    padding: var(--sp-3) var(--sp-4) var(--sp-2);
+    flex-wrap: wrap;
+    row-gap: var(--sp-2);
+  }
+  .title-input { font-size: var(--fs-xl); }
+
+  /* Word/char count moves below the title row on mobile */
+  .pane-meta {
+    order: 3;
+    width: 100%;
+    font-size: var(--fs-xs);
+    gap: var(--sp-3);
+  }
+  .pane-controls { order: 2; margin-left: auto; }
+
+  .tags-row {
+    padding: var(--sp-2) var(--sp-4);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .tags-row::-webkit-scrollbar { height: 0; }
+  .folder-select { margin-left: var(--sp-2); flex-shrink: 0; }
+  .tag-input { min-width: 80px; }
+
+  .pane-body { padding: var(--sp-4); }
+  .editor-content {
+    font-size: 16px;          /* prevent iOS auto-zoom */
+    line-height: 1.7;
+  }
+  .title-input { font-size: 22px; }
+
+  /* ----- Toolbar scrolls horizontally so no button is hidden ----- */
+  .pane-toolbar {
+    padding: var(--sp-2) var(--sp-3);
+    padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pane-toolbar::-webkit-scrollbar { display: none; }
+  .pane-toolbar > * { flex-shrink: 0; }
+  .toolbar-spacer { flex: 0 0 var(--sp-2); }
+  .save-indicator { padding: 0 var(--sp-2); }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    font-size: var(--fs-lg);
+  }
+  .btn { padding: 8px var(--sp-3); }
+
+  /* The desktop split toggle on the right edge of the left pane is
+     replaced by a toolbar action — hide the floating button. */
+  .split-toggle { display: none !important; }
+
+  /* When split mode is on, stack the two panes vertically */
+  .workspace.split { flex-direction: column; }
+  .workspace.split .pane { flex: 1; min-height: 0; }
+
+  /* ----- Sidebar becomes a slide-in drawer ----- */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    height: 100dvh;
+    width: min(360px, 88vw);
+    z-index: 100;
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    padding-top: env(safe-area-inset-top);
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  .brand { padding: var(--sp-4); }
+  .search-row { padding: var(--sp-3); }
+  .search-input { font-size: 16px; padding: 9px var(--sp-3); }
+  .sort-select { font-size: var(--fs-sm); padding: 4px 8px; min-height: 36px; }
+  .folder-strip { padding: var(--sp-2) var(--sp-3); }
+  .folder-tab { padding: 6px var(--sp-3); }
+
+  .drafts-list { padding: 0 var(--sp-2) var(--sp-3); }
+
+  /* On touch screens the per-item actions can't rely on hover —
+     show them all the time, just smaller, so users can pin/delete. */
+  .draft-item-actions { opacity: 1; }
+  .draft-item { padding: var(--sp-3); padding-right: 70px; }
+  .draft-item-actions { top: 6px; right: 4px; }
+  .draft-action-btn { padding: 6px 8px; font-size: var(--fs-md); }
+
+  .sidebar-footer { padding: var(--sp-3); padding-bottom: max(var(--sp-3), env(safe-area-inset-bottom)); }
+  .footer-btn { padding: 9px 6px; }
+
+  /* ----- Settings modal: full-screen sheet on mobile ----- */
+  .modal-backdrop { padding: 0; align-items: stretch; }
+  .modal {
+    max-width: 100%;
+    max-height: 100%;
+    width: 100%;
+    border-radius: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .modal-header { padding: var(--sp-4); padding-top: max(var(--sp-4), env(safe-area-inset-top)); }
+  .modal-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 0;
+  }
+  .modal-tabs {
+    display: flex;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: var(--sp-2);
+    gap: 2px;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .modal-tabs::-webkit-scrollbar { display: none; }
+  .modal-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: var(--sp-2) var(--sp-3);
+    margin-bottom: 0;
+  }
+  .modal-content {
+    padding: var(--sp-4);
+    padding-bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  }
+  .setting-row { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .setting-row > div { min-width: 0; flex: 1 1 100%; }
+  .setting-row > .toggle,
+  .setting-row > .btn,
+  .setting-row > .sort-select,
+  .setting-row > .kbd { flex: 0 0 auto; align-self: flex-end; }
+  .theme-grid { grid-template-columns: 1fr 1fr; }
+
+  /* ----- History panel: stack list above preview ----- */
+  .history-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 35%) 1fr;
+  }
+  .history-list {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: var(--sp-2);
+  }
+  .history-preview { padding: var(--sp-4); }
+  .history-header { padding: var(--sp-3) var(--sp-4); }
+
+  /* ----- Menus / dropdowns: keep on screen ----- */
+  .menu { max-width: calc(100vw - 16px); min-width: 180px; }
+  .menu-item { padding: 10px var(--sp-3); }   /* easier tap targets */
+  .color-grid { grid-template-columns: repeat(4, 1fr); }
+  .color-swatch { width: 32px; height: 32px; }
+
+  /* ----- Toast: lift above potential bottom safe area ----- */
+  .toast { bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); }
+}
+
+/* Very small phones — drop a couple non-essential metas */
+@media (max-width: 380px) {
+  .pane-meta { gap: var(--sp-2); }
+  .brand-title { font-size: var(--fs-xl); }
+  .footer-btn { font-size: 11px; }
+}
+
+/* Touch-only refinements: action buttons can't depend on hover */
+@media (hover: none) and (pointer: coarse) {
+  .draft-item-actions { opacity: 1; }
+  .icon-btn:hover { background: transparent; color: var(--text-3); }
 }
 </style>
 </head>
 <body>
 
 <div class="app">
+
+  <!-- ============ MOBILE TOP BAR (only visible on small screens) ============ -->
+  <header class="mobile-topbar" id="mobileTopbar">
+    <button class="mobile-icon-btn" id="mobileMenuBtn" aria-label="Open drafts menu" title="Drafts">☰</button>
+    <div class="mobile-topbar-title" id="mobileTopbarTitle">Drafts Daily</div>
+    <button class="mobile-icon-btn" id="mobileNewBtn" aria-label="New draft" title="New draft">＋</button>
+  </header>
+
+  <!-- ============ MOBILE BACKDROP for the sidebar drawer ============ -->
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
 
   <!-- ============ WORKSPACE (one or two panes) ============ -->
   <div class="workspace" id="workspace">
@@ -2351,6 +2637,8 @@ function setActive(id, pane) {
   updatePaneFocus();
   const cEl = paneField(pane, 'content');
   if (cEl) cEl.focus();
+  if (typeof maybeCloseDrawerOnSelect === 'function') maybeCloseDrawerOnSelect();
+  if (typeof updateMobileTopbarTitle === 'function') updateMobileTopbarTitle();
 }
 
 function newDraft(opts) {
@@ -2531,6 +2819,9 @@ function updateCurrent(pane) {
   renderListDebounced();
   if (settings.syncFolderEnabled && fsDirHandle) {
     syncDraftToFolder(d).catch(() => {});
+  }
+  if (typeof updateMobileTopbarTitle === 'function' && pane === focusedPane) {
+    updateMobileTopbarTitle();
   }
 }
 
@@ -2846,6 +3137,7 @@ function updatePaneFocus() {
   document.querySelectorAll('.pane').forEach(p => {
     p.classList.toggle('focused', p.dataset.pane === focusedPane);
   });
+  if (typeof updateMobileTopbarTitle === 'function') updateMobileTopbarTitle();
 }
 
 /* =================================================================
@@ -3483,6 +3775,50 @@ document.querySelectorAll('.modal-tab').forEach(t => {
 /* =================================================================
    SIDEBAR & GLOBAL EVENTS
    ================================================================= */
+
+/* ----- Mobile drawer (sidebar slide-in) ----- */
+const mq = window.matchMedia('(max-width: 900px)');
+const isMobile = () => mq.matches;
+
+function openMobileDrawer() {
+  document.querySelector('.sidebar').classList.add('open');
+  $('mobileBackdrop').classList.add('show');
+}
+function closeMobileDrawer() {
+  document.querySelector('.sidebar').classList.remove('open');
+  $('mobileBackdrop').classList.remove('show');
+}
+function toggleMobileDrawer() {
+  const sb = document.querySelector('.sidebar');
+  if (sb.classList.contains('open')) closeMobileDrawer(); else openMobileDrawer();
+}
+
+$('mobileMenuBtn').addEventListener('click', toggleMobileDrawer);
+$('mobileBackdrop').addEventListener('click', closeMobileDrawer);
+$('mobileNewBtn').addEventListener('click', () => {
+  closeMobileDrawer();
+  newDraft();
+});
+
+/* Close the drawer automatically when the user picks a draft */
+function maybeCloseDrawerOnSelect() {
+  if (isMobile()) closeMobileDrawer();
+}
+
+/* Keep the mobile top-bar title in sync with the focused pane's draft */
+function updateMobileTopbarTitle() {
+  const el = $('mobileTopbarTitle');
+  if (!el) return;
+  const d = getActive(focusedPane);
+  el.textContent = (d && (d.title || '').trim()) || 'Drafts Daily';
+}
+
+/* If the viewport grows back to desktop, make sure the drawer state
+   doesn't leave the sidebar offscreen. */
+mq.addEventListener('change', () => {
+  if (!isMobile()) closeMobileDrawer();
+});
+
 $('searchInput').addEventListener('input', () => { searchQuery = $('searchInput').value; renderList(); });
 $('sortSelect').value = sortBy;
 $('sortSelect').addEventListener('change', () => { sortBy = $('sortSelect').value; renderList(); persist(); });
@@ -3670,6 +4006,9 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     if ($('settingsModal').classList.contains('show')) { closeSettings(); return; }
     if (historyOpenPane) { closeHistory(); return; }
+    if (document.querySelector('.sidebar').classList.contains('open')) {
+      closeMobileDrawer(); return;
+    }
     if (document.activeElement === $('searchInput')) {
       $('searchInput').value = ''; searchQuery = ''; renderList();
       const cEl = paneField(focusedPane, 'content');
@@ -3730,6 +4069,7 @@ async function init() {
   });
   startSnapshotTimer();
   updateUndoButtons();
+  if (typeof updateMobileTopbarTitle === 'function') updateMobileTopbarTitle();
   const cEl = paneField('left', 'content');
   if (cEl) cEl.focus();
 }
